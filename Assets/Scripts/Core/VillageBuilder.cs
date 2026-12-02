@@ -398,7 +398,7 @@ namespace Hunt.Core
             Vector3 Ring(int i, float t, float drop, float shrink)
             {
                 float th = i / (float)N * Mathf.PI * 2f;
-                float k = Mathf.Pow(Mathf.Cos(t * Mathf.PI * 0.5f), 0.55f) * shrink;
+                float k = Mathf.Pow(Mathf.Max(0f, Mathf.Cos(t * Mathf.PI * 0.5f)), 0.55f) * shrink; // 꼭대기 cos가 -0.00…이면 NaN
                 float ax = ridgeHalf + (A - ridgeHalf) * k, az = B * k;
                 float c = Mathf.Cos(th), sn = Mathf.Sin(th);
                 const float e = 2.6f; // 둥근 사각 정도
@@ -805,7 +805,7 @@ namespace Hunt.Core
             // 가로등 (깜빡이는 것도 있다)
             Vector3[] lamps =
             {
-                new Vector3(-3.6f, 0, -36f), new Vector3(-3.6f, 0, -18f), new Vector3(-3.6f, 0, 2f),
+                new Vector3(-3.6f, 0, -36f), new Vector3(-3.6f, 0, -18f), new Vector3(-3.6f, 0, -6f), // 시작 지점(0,0,0) 앞에 두면 등갓이 화면을 가린다 → 등 뒤에
                 new Vector3(-3.6f, 0, 20f), new Vector3(-3.6f, 0, 36f), new Vector3(-30f, 0, 11.4f), new Vector3(14f, 0, 32f),
             };
             for (int i = 0; i < lamps.Length; i++) if (i < 5) lamps[i].x += RoadX(lamps[i].z);

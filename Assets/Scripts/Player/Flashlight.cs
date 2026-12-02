@@ -7,6 +7,7 @@ namespace Hunt.Player
     public class Flashlight : MonoBehaviour
     {
         Light spot;
+        Light gunFill; // 1인칭 총·손만 비추는 은은한 보조등 (손전등이 30cm 앞 총을 하얗게 태우지 않게)
         Transform cam;
         Quaternion lagRot;
         public bool IsOn => spot != null && spot.enabled;
@@ -35,6 +36,17 @@ namespace Hunt.Player
             spot.shadows = LightShadows.Soft; // 하 품질에서는 전역 설정으로 그림자 꺼짐
             spot.shadowStrength = 0.85f;
             spot.renderMode = LightRenderMode.ForcePixel; // 조명 수를 줄여도 손전등은 항상 제대로
+            spot.cullingMask = ~(1 << Hunt.Weapons.GunModelBuilder.ViewLayer); // 총은 손전등을 받지 않는다 (코앞이라 하얗게 날아감)
+            var fg = new GameObject("GunFill");
+            fg.transform.SetParent(camera, false);
+            fg.transform.localPosition = new Vector3(-0.35f, 0.3f, 0.05f); // 왼쪽 위에서 비스듬히 → 총 윗면·옆면에 결이 산다
+            gunFill = fg.AddComponent<Light>();
+            gunFill.type = LightType.Point;
+            gunFill.color = new Color(0.85f, 0.9f, 1f);
+            gunFill.range = 1.6f;
+            gunFill.intensity = 0.55f;
+            gunFill.shadows = LightShadows.None;
+            gunFill.cullingMask = 1 << Hunt.Weapons.GunModelBuilder.ViewLayer;
             lagRot = camera.rotation;
             Eye = camera;
             Active = spot.enabled;
@@ -79,6 +91,7 @@ namespace Hunt.Player
                 if (n < 0.18f + bossNear * 0.22f) k *= 0.15f + n; // 툭 꺼질 듯
             }
             spot.intensity = 2.6f * k;
+            if (gunFill != null) gunFill.intensity = (spot.enabled ? 0.55f : 0.3f) * Mathf.Lerp(1f, k, 0.5f);
         }
 
         float bossCheck, bossNear;

@@ -93,7 +93,7 @@ namespace Hunt.Weapons
         static void Mats()
         {
             if (glove != null) return;
-            glove = EnvMaterials.Plain(new Color(0.09f, 0.08f, 0.07f), 0.35f, 0f);   // 낡은 검은 가죽 장갑
+            glove = EnvMaterials.Plain(new Color(0.09f, 0.08f, 0.07f), 0.2f, 0f);    // 낡은 검은 가죽 장갑 (광택이 세면 공처럼 번들거림)
             sleeve = EnvMaterials.Plain(new Color(0.16f, 0.15f, 0.11f), 0.08f, 0f);  // 물 먹은 국방색 작업복
             cuff = EnvMaterials.Plain(new Color(0.12f, 0.11f, 0.09f), 0.1f, 0f);
         }

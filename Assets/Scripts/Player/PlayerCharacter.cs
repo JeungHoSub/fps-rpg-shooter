@@ -184,7 +184,7 @@ namespace Hunt.Player
             HurtFlash = 0.25f;
             SFX.Play(SFX.PlayerHurt, 0.8f);
             Controller.AddShake(Mathf.Clamp(dmg * 0.08f, 0.5f, 3f));
-            Infection.AddInfection(infection);
+            Infection.AddInfection(infection * Hunt.Waves.WaveManager.EarlyEase); // 첫 밤엔 역병도 천천히
             if (Hp <= 0f && RevivesLeft > 0)
             {
                 // 재능 '질긴 목숨': 판마다 한 번 다시 일어난다

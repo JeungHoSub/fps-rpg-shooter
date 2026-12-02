@@ -667,7 +667,7 @@ namespace Hunt.Waves
             m.revenant = true;
             m.MarkRevenantLook(); // 검푸른 살빛 — 한 번 죽었다 일어난 놈
             m.AddDefense(DefenseBonus(MonsterArchetype.Runner));
-            m.DamageScale = Mathf.Min(1.6f, 1f + 0.05f * (Wave - 1)) * GameSettings.DiffDamage;
+            m.DamageScale = Mathf.Min(1.6f, 1f + 0.05f * (Wave - 1)) * GameSettings.DiffDamage * EarlyEase;
             m.Alert(12f);
             m.Emerge(1.1f); // 땅에서 몸을 일으킨다
             if (!toldRevive) { toldRevive = true; HUD.Notify("쓰러졌던 망자가 다시 일어난다 — 머리를 맞혀 쓰러뜨리면 다시 못 일어난다", new Color(1f, 0.55f, 0.4f)); }
@@ -701,7 +701,7 @@ namespace Hunt.Waves
             var m = MonsterFactory.Create(data, pos, evo, hpScale, player, root);
             if (m != null) m.AddDefense(DefenseBonus(a));
             // 밤이 깊을수록 망자도 더 아프게 문다 (밤마다 +5%, 최대 +60%)
-            if (m != null) m.DamageScale = Mathf.Min(1.6f, 1f + 0.05f * (Wave - 1)) * GameSettings.DiffDamage;
+            if (m != null) m.DamageScale = Mathf.Min(1.6f, 1f + 0.05f * (Wave - 1)) * GameSettings.DiffDamage * EarlyEase;
             if (m != null && !placed && a != MonsterArchetype.Runner) m.Alert(4f); // 엘리트·보스는 찾아서 온다
             // 무덤·논 끝에서 새로 나오는 망자는 땅을 헤치고 기어 나온다 (보스는 더 천천히)
             if (m != null && !placed) m.Emerge(a == MonsterArchetype.Boss ? 2.4f : Random.Range(1.3f, 1.8f));
@@ -745,6 +745,9 @@ namespace Hunt.Waves
             }
             return p;
         }
+
+        /// <summary>첫째·둘째 밤은 망자가 덜 아프게 물고 역병도 덜 옮긴다 (익숙해질 시간). 첫 밤 ×0.75, 둘째 ×0.88.</summary>
+        public static float EarlyEase => Instance == null ? 1f : Instance.Wave <= 1 ? 0.75f : Instance.Wave == 2 ? 0.88f : 1f;
 
         /// <summary>망자는 무덤·논 끝·마을 어귀·산자락에서 걸어 나온다 (플레이어와 가까운 곳은 피한다).</summary>
         Vector3 SpawnPoint()

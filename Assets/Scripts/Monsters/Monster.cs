@@ -117,7 +117,7 @@ namespace Hunt.Monsters
         }
 
         // 길찾기
-        readonly NavMeshPath navPath = new NavMeshPath();
+        NavMeshPath navPath; // 필드 초기화에서 만들면 유니티가 막는다 → 처음 쓸 때 만든다
         readonly Vector3[] corners = new Vector3[32];
         int cornerCount, cornerIdx;
         float repathTimer;
@@ -408,6 +408,15 @@ namespace Hunt.Monsters
                 if (m < minD && m > 0.001f) sep += d / m * (minD - m);
             }
 
+            // 플레이어 코앞(0.9m)까지 파고들지 않는다 — 갓·도포가 화면을 덮지 않게
+            if (target != null)
+            {
+                Vector3 dp = transform.position - target.transform.position;
+                dp.y = 0f;
+                float mp = dp.magnitude, minP = 0.9f * Mathf.Max(1f, Data.scale);
+                if (mp < minP && mp > 0.001f) sep += dp / mp * (minP - mp);
+            }
+
             Vector3 pos = transform.position + (move * spd + sep * 4f + knockVel) * dt;
             float lim = VillageBuilder.Half - 1f;
             pos.x = Mathf.Clamp(pos.x, -lim, lim);
@@ -579,6 +588,7 @@ namespace Hunt.Monsters
             if (repathTimer <= 0f)
             {
                 repathTimer = 0.25f + Random.value * 0.2f; // 괴물마다 갱신 타이밍 분산
+                if (navPath == null) navPath = new NavMeshPath();
                 cornerCount = Navigation.FindPath(transform.position, targetPos, navPath, corners);
                 cornerIdx = 1;
             }

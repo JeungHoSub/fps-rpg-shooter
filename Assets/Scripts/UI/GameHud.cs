@@ -707,6 +707,9 @@ namespace Hunt.UI
             var c = new Vector2(sp.x * k, (Screen.height - sp.y) * k);
             float a = Mathf.Clamp01(tagTime * 2f);
             var r = new Rect(c.x - 80, c.y - 34, 160, 34);
+            // 위쪽 밤 표찰·남은 시간 글씨와 겹치면 그 아래로 내린다
+            var plaque = new Rect(W / 2 - 300, 0, 600, 132);
+            if (r.Overlaps(plaque)) r.y = plaque.yMax + 4;
             UIKit.Text(new Rect(r.x - 40, r.y, r.width + 80, 18), (m.IsBoss ? BossName(GameManager.Instance != null && GameManager.Instance.Waves != null && GameManager.Instance.Waves.IsBossWave) : m.Data.displayName), 15, new Color(0.9f, 0.87f, 0.8f, a), TextAnchor.MiddleCenter, serif: true, bold: true);
             var br = new Rect(r.x + 20, r.y + 21, r.width - 40, 6);
             UIKit.Fill(new Rect(br.x - 1, br.y - 1, br.width + 2, br.height + 2), new Color(0f, 0f, 0f, 0.7f * a));
@@ -831,13 +834,14 @@ namespace Hunt.UI
             }
         }
 
-        /// <summary>첫째 밤: 목표와 조작 안내 (25초 뒤 사라짐).</summary>
+        /// <summary>첫째 밤: 목표와 조작 안내 (16초 뒤 사라짐, 망자가 쫓아오면 옅게).</summary>
         void DrawIntro(GameManager gm, float dt)
         {
             if (gm.Waves.Wave != 1) { introTime = 0f; return; }
             if (gm.State != GameState.Playing) return;
             introTime += dt;
-            float a = Mathf.Clamp01(introTime * 1.5f) * Mathf.Clamp01((26f - introTime) / 2f);
+            float a = Mathf.Clamp01(introTime * 1.5f) * Mathf.Clamp01((16f - introTime) / 2f);
+            if (aimOnMonster) a *= 0.35f; // 싸우는 중엔 화면을 가리지 않게
             if (a <= 0f) return;
             UIKit.Alpha = a;
             var r = new Rect(30, 270, 430, 400);
