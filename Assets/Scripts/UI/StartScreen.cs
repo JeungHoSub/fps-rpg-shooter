@@ -56,9 +56,13 @@ namespace Hunt.UI
             }
         }
 
+        /// <summary>자동 스크린샷용: 0 이상이면 그 단계를 바로 보여 준다 (제목 카드 건너뜀).</summary>
+        public static int ForceStep = -1;
+
         public void Draw(GameManager gm, float w, float h)
         {
             W = w; H = h;
+            if (ForceStep >= 0) { introShown = true; if (step != ForceStep) { step = ForceStep; stepAppear = 1f; } appear = 1f; }
             if (UIKit.IsRepaint)
             {
                 appear = Mathf.MoveTowards(appear, 1f, Time.unscaledDeltaTime * 1.2f);

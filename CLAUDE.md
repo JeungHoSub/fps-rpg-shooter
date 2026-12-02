@@ -10,6 +10,8 @@
 - 주기적으로 빌드업하되, **위 목적에 맞는 것만** 한다.
 - **화면을 보지 않고 한 작업은 완료가 아니다.** 바꾼 뒤 유니티 스크린샷을 직접 찍어 스스로 확인(셀프 피드백)한다.
   - 사용자 PC 연결(Remote Control) → 유니티 실행 → 스크린샷 → 확인. (클라우드에선 유니티 실행 불가)
+  - 자동 스크린샷: `Unity.exe -projectPath <폴더> -executeMethod Hunt.EditorTools.AutoShotRunner.Run [-autoshot-stage 1]`
+    → 시작 화면 5장 + 게임 3장을 `Screenshots/`에 저장하고 에디터를 닫음 (`Core/AutoShot.cs`, `Editor/AutoShotRunner.cs`, 메뉴 Hunt → 자동 스크린샷).
 
 ## 검증
 - 셀프 피드백(스크린샷) 후 **사용자에게 확인을 받는다.** 방향이 다르면 사용자가 새 목적을 준다 → 그것이 최우선.
