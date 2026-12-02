@@ -220,6 +220,10 @@ namespace Hunt.Core
             go.AddComponent<Flashlight>().Init(camGo.transform);
             Player = go.AddComponent<PlayerCharacter>();
             Player.Init(Character, StartAllocation, StartTrait, loadout, cam);
+            // 영구 재능 (혼으로 찍은 것)
+            if (Meta.StartGold > 0) Player.AddGold(Meta.StartGold);
+            Player.Kits = Mathf.Min(PlayerCharacter.MaxKits, Player.Kits + Meta.StartKits);
+            Player.RevivesLeft = Meta.Revives;
 
             Waves.Setup(world, Player);
             StartNextWave();

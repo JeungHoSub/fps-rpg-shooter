@@ -51,7 +51,7 @@ namespace Hunt.Player
                 return;
             }
             float tough = Mathf.Clamp(m.MaxHp / 90f, 0.5f, 6f); // 단단한 망자일수록 잘 떨어뜨린다
-            float mult = Mathf.Lerp(1f, 2.2f, (tough - 0.5f) / 5.5f);
+            float mult = Mathf.Lerp(1f, 2.2f, (tough - 0.5f) / 5.5f) * Hunt.Core.Meta.LuckMult; // 재능 '보급 운'
             // 사용자 요청: 잡으면 힐링룬·탄창이 잘 나오게 — 부적 약 20%, 탄창 약 22% (따로 굴려서 둘 다 나올 수도)
             var gmH = GameManager.Instance;
             float hpNeed = gmH != null && gmH.Player != null && gmH.Player.Hp < gmH.Player.MaxHp * 0.35f ? 1.8f : 1f; // 많이 다쳤으면 부적이 더 잘 나온다

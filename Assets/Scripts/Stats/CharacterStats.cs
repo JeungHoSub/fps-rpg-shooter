@@ -99,15 +99,15 @@ namespace Hunt.Stats
 
         // ---- 힘: 공격력 ----
         /// <summary>총 피해 배율: 기본(8)보다 1 높을 때마다 +2.5% (수확 체감은 Effective에서).</summary>
-        public float DamageMult => Mathf.Max(0.85f, 1f + (STR - 8f) * 0.025f);
+        public float DamageMult => Mathf.Max(0.85f, 1f + (STR - 8f) * 0.025f) * Hunt.Core.Meta.GunMult;
         /// <summary>칼(근접) 피해 배율: 힘의 영향이 두 배.</summary>
         public float MeleeDamageMult => Mathf.Max(0.8f, 1f + (STR - 8f) * 0.05f) * (Has(Trait.Heavyweight) ? 1.25f : 1f);
         public float CarryCapacity => (10f + STR * 1.5f) * (Has(Trait.Heavyweight) ? 1.4f : 1f);
         public float KnockbackMult => (1f + STR * 0.01f) * (Has(Trait.Bloodlust) ? 1.3f : 1f);
 
         // ---- 민첩 ----
-        public float MoveSpeed => 5f * (1f + AGI * 0.01f);
-        public float ReloadSpeedMult => (1f + AGI * 0.015f) * (Has(Trait.QuickHands) ? 1.25f : 1f);
+        public float MoveSpeed => 5f * (1f + AGI * 0.01f) * Hunt.Core.Meta.MoveMult;
+        public float ReloadSpeedMult => (1f + AGI * 0.015f) * (Has(Trait.QuickHands) ? 1.25f : 1f) * Hunt.Core.Meta.ReloadMult;
         public float SwapSpeedMult => (1f + AGI * 0.02f) * (Has(Trait.QuickHands) ? 1.25f : 1f);
 
         // ---- 제어 (C: 반동을 "없애는" 게 아니라 "예측 가능하게" 만든다) ----
@@ -121,15 +121,15 @@ namespace Hunt.Stats
         public float AdsSpeedMult => 1f + CTL * 0.015f;
 
         // ---- 체력 ----
-        public float MaxHp => (100f + VIT * 10f) * (Has(Trait.ThickSkin) ? 1.2f : 1f);
+        public float MaxHp => (100f + VIT * 10f) * (Has(Trait.ThickSkin) ? 1.2f : 1f) * Hunt.Core.Meta.HpMult;
         public float InfectionResistMult => 1f / (1f + VIT * 0.02f) * (Has(Trait.ThickSkin) ? 0.85f : 1f);
         /// <summary>받는 피해: 기본보다 1 높을 때마다 약 1.2% 감소.</summary>
-        public float DamageTakenMult => 1f / (1f + Mathf.Max(0f, VIT - 8f) * 0.012f);
+        public float DamageTakenMult => 1f / (1f + Mathf.Max(0f, VIT - 8f) * 0.012f) * Hunt.Core.Meta.GuardMult;
 
         // ---- 집중 ----
-        public float CritChance => 0.05f + FOC * 0.005f;
+        public float CritChance => 0.05f + FOC * 0.005f + Hunt.Core.Meta.CritAdd;
         public float CritMultiplier => 1.5f + FOC * 0.01f;
-        public float WeakPointBonus => FOC * 0.02f;
+        public float WeakPointBonus => FOC * 0.02f + Hunt.Core.Meta.WeakAdd;
 
         // ---- 기술 (변이 능력 효율) ----
         public float AbilityCostMult => 1f / (1f + TEC * 0.02f) * (Has(Trait.MutantAffinity) ? 0.75f : 1f);

@@ -88,6 +88,8 @@ namespace Hunt.Player
         public int Firecrackers;
         public const float KitTime = 2.5f;
         public int Kits { get; set; } = 2;
+        /// <summary>재능 '질긴 목숨'으로 남은 부활 수.</summary>
+        public int RevivesLeft { get; set; }
         public int Drinks { get; set; } = 2;
         public bool IsUsingItem => kitTime > 0f;
         public float KitProgress => kitTime > 0f ? 1f - kitTime / KitTime : 0f;
@@ -183,6 +185,15 @@ namespace Hunt.Player
             SFX.Play(SFX.PlayerHurt, 0.8f);
             Controller.AddShake(Mathf.Clamp(dmg * 0.08f, 0.5f, 3f));
             Infection.AddInfection(infection);
+            if (Hp <= 0f && RevivesLeft > 0)
+            {
+                // 재능 '질긴 목숨': 판마다 한 번 다시 일어난다
+                RevivesLeft--;
+                Hp = MaxHp * 0.3f;
+                Hunt.UI.HUD.Notify("질긴 목숨 — 다시 일어났다", new Color(1f, 0.85f, 0.5f));
+                SFX.Play(SFX.Gong, 0.7f, 0f);
+                if (GameManager.Instance != null) GameManager.Instance.SlowMo(0.8f, 0.3f);
+            }
             if (Hp <= 0f)
             {
                 Hp = 0f;
