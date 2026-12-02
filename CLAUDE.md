@@ -132,9 +132,10 @@ Unity 1인칭 싱글플레이 좀비 슈터 + RPG. **비 오는 밤의 한국 �
     타격감: 뒤로 뿜는 피 줄기(`FX.ImpactFlesh`) · 명중음 크게 + 묵직한 층 · 맞힐 때 `fovKick` · 산탄 명중 멈칫 · 모든 명중 움찔(`Monster` stagger 0.05) · 적중 표시 0.18초·크게. Mixamo 토큰 다시 받음(12-02, 환경 시크릿).
   - **2번 스테이지 '괴이의 산' (2026-12-02)**: Mixamo 괴물 6종 `Resources/Monsters/<이름>/<이름>.dae` + `<이름>_Idle/Walk/Run/Attack/Death/Hit/Scream.dae` (각 6~9천 정점, 1K 텍스처, 합 54MB) ·
     `ZombieRig.TryLoadSet`/`Create(..., set)` (개체별 `clips`) · `Data/StageMonsters.cs` (`Stage`, `Dress`: 망자 유형 → 괴물 모습·이름·크기, 행동은 그대로; `BossName`) · `MonsterData.rigSet` ·
-    `MonsterFactory.FinishBeast` (갓·소복 없이 판정체·급소만) · `Atmosphere` 산 안개(이끼빛, ×1.4) · `GameManager.StartGame`에서 `StageMonsters.Stage = StartScreen.SelectedStage`. 받는 스크립트 scratchpad `tools/get_monsters.sh`·`install_monsters.py`.
+    `MonsterFactory.FinishBeast`+`YokaiDress` (**사용자 피드백 '그냥 괴물이네' → 한국 요괴로**: 도깨비 뿔·방망이·살빛 `MonsterData.rigTint/rigDress`, 원귀 소복·긴 머리, 장산범 흰 털, 역귀, 백골 갓, 보스 도깨비 대왕) · `Atmosphere` 산 안개(이끼빛, ×1.4) · `GameManager.StartGame`에서 `StageMonsters.Stage = StartScreen.SelectedStage`. 받는 스크립트 scratchpad `tools/get_monsters.sh`·`install_monsters.py`.
   - 2026-11-24 05:55~10:20 작업 서버 재시작으로 멈춤 → 10:22 재개. 커밋 전 컴파일 확인은 scratchpad `ship.sh "메시지"` (오류면 커밋 안 함).
   - Mixamo 토큰은 하루쯤 지나면 만료 → 다시 필요하면 사용자에게 콘솔 `localStorage.access_token` 안내 + request_credential.
+  - **방향 (2026-12-02 사용자): 건파이어 리본을 토대로.** 순서: ① 영구 재능(혼) ② 판 안 두루마리 3택1 ③ 무기 무작위 드롭(등급·옵션) ④ 유료 화폐 '옥' — 총·능력치 판매는 하되 비중 작게(게임으로도 획득, 작은 이득). 실제 결제는 모바일 단계.
   - 이후 작은 후보: 사용자 피드백 반영 → 성능(실기기 확인 필요) · 버그 점검 · 소리/연출 다듬기.
 - 환경 '2번째'에 Poly Haven 호스트(api.polyhaven.com, dl.polyhaven.org) 허용됨. API는 User-Agent 필요.
 - **그래픽 결정됨 (2026-11-18): Mixamo 실사 망자 + 분위기형 배경.**

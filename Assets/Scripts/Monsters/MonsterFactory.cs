@@ -301,8 +301,8 @@ namespace Hunt.Monsters
         // ================================================================ 괴이의 산 괴물 (자체 모델: 장식 없이 판정체·급소만)
         static Color BeastTint(MonsterData d, EvolutionProfile evo)
         {
-            // 원래 색 그대로 (살짝 어둡게), 진화하면 보랏빛
-            Color c = new Color(0.9f, 0.88f, 0.86f);
+            // 요괴마다 살빛 (도깨비 붉은/푸른, 원귀 허연, 장산범 흰 털), 진화하면 보랏빛
+            Color c = d.rigTint * 0.92f; c.a = 1f;
             return Color.Lerp(c, new Color(0.55f, 0.4f, 0.65f), Mathf.Min(0.45f, evo.generation * 0.07f));
         }
 
@@ -331,7 +331,74 @@ namespace Hunt.Monsters
                 });
             }
             else RigWeakPoint(m, rig, R, evo.weakPoint, (d.archetype == MonsterArchetype.Runner ? 0.15f : 0.19f) * u);
+            YokaiDress(d, rig, R);
             return m;
+        }
+
+        static readonly Color HornColor = new Color(0.82f, 0.74f, 0.55f);
+        static readonly Color ClubWood = new Color(0.32f, 0.2f, 0.11f);
+        static readonly Color HairBlack = new Color(0.02f, 0.02f, 0.025f);
+
+        /// <summary>한국 요괴 덧입힘: 도깨비 뿔·방망이, 원귀 소복·긴 머리, 백골 낡은 갓.</summary>
+        static void YokaiDress(MonsterData d, ZombieRig rig, Transform R)
+        {
+            string dr = d.rigDress;
+            if (string.IsNullOrEmpty(dr) || rig.Head == null) return;
+            float u = rig.Unit;
+            Vector3 up = Vector3.up;
+            var yaw = Quaternion.Euler(0f, R.eulerAngles.y, 0f);
+            Vector3 fwd = yaw * Vector3.forward, right = yaw * Vector3.right;
+            Vector3 top = rig.HeadTop != null ? rig.HeadTop.position : rig.Head.position + up * 0.18f * u;
+
+            if (dr == "dokkaebi" || dr == "club" || dr == "king")
+            {
+                // 뿔 두 개 (대왕은 크고 셋)
+                float hs = dr == "king" ? 1.6f : 1f;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector3 basePos = top - up * 0.03f * u + right * side * 0.07f * u + fwd * 0.02f * u;
+                    var rot = yaw * Quaternion.Euler(-12f, 0f, -side * 22f);
+                    Cosmetic(PrimitiveType.Capsule, rig.Head, basePos + rot * Vector3.up * 0.06f * u * hs, rot, new Vector3(0.045f, 0.075f, 0.045f) * u * hs, HornColor, false);
+                    Cosmetic(PrimitiveType.Sphere, rig.Head, basePos + rot * Vector3.up * 0.13f * u * hs, rot, new Vector3(0.022f, 0.04f, 0.022f) * u * hs, HornColor * 1.1f, false);
+                }
+                if (dr == "king")
+                    Cosmetic(PrimitiveType.Capsule, rig.Head, top + up * 0.06f * u + fwd * 0.03f * u, yaw * Quaternion.Euler(-15f, 0f, 0f), new Vector3(0.05f, 0.09f, 0.05f) * u * hs, HornColor, false);
+            }
+            if ((dr == "club" || dr == "king") && rig.RightHand != null)
+            {
+                // 도깨비 방망이: 손에 쥔 굵은 몽둥이 + 박힌 징
+                var h = rig.RightHand;
+                float cs = dr == "king" ? 1.4f : 1f;
+                Vector3 axis = (h.up * 0.3f + fwd + up * 0.6f).normalized;
+                var rot = Quaternion.FromToRotation(Vector3.up, axis);
+                Vector3 c0 = h.position + axis * 0.28f * u * cs;
+                Cosmetic(PrimitiveType.Cylinder, h, c0, rot, new Vector3(0.07f, 0.3f, 0.07f) * u * cs, ClubWood, false);
+                Cosmetic(PrimitiveType.Sphere, h, c0 + axis * 0.27f * u * cs, rot, new Vector3(0.13f, 0.2f, 0.13f) * u * cs, ClubWood * 1.1f, false);
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * 60f;
+                    Vector3 off = rot * (Quaternion.Euler(0f, a, 0f) * Vector3.forward) * 0.065f * u * cs;
+                    Cosmetic(PrimitiveType.Sphere, h, c0 + axis * (0.2f + (i % 2) * 0.1f) * u * cs + off, rot, Vector3.one * 0.03f * u * cs, new Color(0.55f, 0.52f, 0.45f), false);
+                }
+            }
+            if (dr == "ghost")
+            {
+                Robe(d, rig, R);   // 흰 소복
+                // 풀어헤친 긴 검은 머리: 뒤·옆으로 늘어지고 앞으로 얼굴을 반쯤 가린다
+                for (int i = 0; i < 9; i++)
+                {
+                    float ang = -150f + i * 37.5f;               // 뒤쪽 반원 + 앞 두 가닥
+                    bool front = i == 0 || i == 8;
+                    if (front) ang = i == 0 ? -20f : 20f;
+                    Vector3 dir = yaw * Quaternion.Euler(0f, ang + 180f, 0f) * Vector3.forward;
+                    float len = (front ? 0.42f : 0.62f) * u * Random.Range(0.9f, 1.1f);
+                    Vector3 p = top - up * 0.02f * u + dir * 0.09f * u - up * len * 0.5f;
+                    var rot = Quaternion.LookRotation(dir, up) * Quaternion.Euler(Random.Range(-6f, 6f), 0f, 0f);
+                    Cosmetic(PrimitiveType.Cube, rig.Head, p, rot, new Vector3(0.07f * u, len, 0.018f * u), HairBlack, false);
+                }
+                Cosmetic(PrimitiveType.Sphere, rig.Head, top - up * 0.06f * u - fwd * 0.02f * u, yaw, new Vector3(0.21f, 0.14f, 0.22f) * u, HairBlack, false);
+            }
+            if (dr == "gat") Headwear(d, rig, R);
         }
 
         static Monster CreateRigged(MonsterData d, Vector3 position, EvolutionProfile evo, float hpScale, PlayerCharacter target, Transform parent)

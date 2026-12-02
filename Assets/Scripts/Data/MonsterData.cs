@@ -31,6 +31,9 @@ namespace Hunt.Data
         public float scale = 1f;
         [Tooltip("괴물 모델 묶음 (Resources/Monsters/<이름>). 비면 조선 망자 모델 + 갓·소복")]
         public string rigSet;
+        public Color rigTint = Color.white;   // 괴물 모델 살빛 (1 넘으면 밝게)
+        public string rigDress;               // 덧입힘: ghost(소복·긴 머리) · dokkaebi(뿔) · club(방망이) · gat(낡은 갓) · king
+
         public Color color = Color.gray;
 
         public int xp = 10;
