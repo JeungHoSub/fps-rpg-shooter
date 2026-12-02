@@ -45,7 +45,7 @@ namespace Hunt.UI
             {
                 Vector2 d = Dir(i);
                 var c = new Vector2(r.center.x + d.x * (rad + 18), r.center.y - d.y * (rad + 14));
-                UIKit.Text(new Rect(c.x - 30, c.y - 14, 60, 28), labels[i], 17, UITheme.Gold, TextAnchor.MiddleCenter, serif: true, bold: true);
+                UIKit.Text(new Rect(c.x - 50, c.y - 14, 100, 28), labels[i], 17, UITheme.Gold, TextAnchor.MiddleCenter, serif: true, bold: true);
             }
         }
 

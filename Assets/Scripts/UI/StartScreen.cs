@@ -328,7 +328,7 @@ namespace Hunt.UI
                 var t = vis[i];
                 vals[i] = s.Get(t) / 16f;
                 if (p != null) prev[i] = p.Get(t) / 16f;
-                labels[i] = GameText.StatGlyph(t);
+                labels[i] = $"{GameText.StatName(t)} {s.Get(t):0}";
             }
             radar.Draw(new Rect(r.center.x - 115, y + 26, 230, 230), vals, prev, labels);
             y += 290;
@@ -378,72 +378,99 @@ namespace Hunt.UI
         void DrawStats(GameManager gm, Rect c)
         {
             UIKit.Panel(c, "하나 · 몸 만들기");
-            float y = c.y + 70;
+            float y = c.y + 66;
 
-            // 남은 각인 포인트
+            // 남은 단련 포인트: 네모 칸 (쓴 것은 한지색으로 채움)
             int total = gm.Character.startingStatPoints, left = gm.StartPointsLeft;
-            UIKit.Text(new Rect(c.x + 30, y, 300, 34), "남은 단련", 20, UITheme.BoneDim, serif: true);
+            UIKit.Text(new Rect(c.x + 30, y, 120, 40), "남은 단련", 20, UITheme.BoneDim, serif: true);
             for (int i = 0; i < total; i++)
             {
-                var pr = new Rect(c.x + 140 + i * 30, y + 6, 22, 22);
-                if (i < total - left) UIKit.Tex(pr, UITheme.Diamond, UITheme.BloodBright);
+                var pr = new Rect(c.x + 140 + i * 30, y + 9, 22, 22);
+                if (i < total - left) UIKit.Fill(pr, new Color(0.55f, 0.52f, 0.46f, 0.8f));
                 else
                 {
-                    UIKit.Tex(new Rect(pr.x - 5, pr.y - 5, 32, 32), UITheme.Glow, new Color(1f, 0.8f, 0.4f, 0.35f + 0.2f * Mathf.Sin(Time.unscaledTime * 4f + i)));
-                    UIKit.Tex(pr, UITheme.DiamondHollow, UITheme.GoldBright);
+                    float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 4f + i);
+                    UIKit.Tex(new Rect(pr.x - 6, pr.y - 6, 34, 34), UITheme.Glow, new Color(1f, 0.92f, 0.75f, 0.25f * pulse));
+                    UIKit.Fill(pr, UITheme.GoldBright);
                 }
             }
-            UIKit.Text(new Rect(c.x + 140 + total * 30 + 10, y, 120, 34), $"{left} / {total}", 20, left > 0 ? UITheme.GoldBright : UITheme.Good, bold: true);
+            UIKit.Text(new Rect(c.x + 140 + total * 30 + 8, y, 200, 40), left > 0 ? $"{left}점 남음" : "다 썼다", 21, left > 0 ? UITheme.GoldBright : UITheme.Good, bold: true);
 
             // 추천 각인
-            float bw = 118, bx = c.xMax - 30 - (GameText.Presets.Length + 1) * (bw + 8) + 8;
+            float bw = 110, bx = c.xMax - 26 - (GameText.Presets.Length + 1) * (bw + 8) + 8;
             for (int i = 0; i < GameText.Presets.Length; i++)
             {
                 var pr = GameText.Presets[i];
-                var br = new Rect(bx + i * (bw + 8), y - 4, bw, 42);
-                if (UIKit.Button(br, pr.name, 18)) gm.ApplyStartPreset(pr.alloc);
+                var br = new Rect(bx + i * (bw + 8), y, bw, 40);
+                if (UIKit.Button(br, pr.name, 17)) gm.ApplyStartPreset(pr.alloc);
                 UIKit.TooltipIf(br, $"<b>추천: {pr.name}</b>\n{pr.desc}");
             }
-            if (UIKit.Button(new Rect(bx + GameText.Presets.Length * (bw + 8), y - 4, bw, 42), "초기화", 18)) gm.ResetStartAllocation();
-            y += 56;
+            if (UIKit.Button(new Rect(bx + GameText.Presets.Length * (bw + 8), y, bw, 40), "초기화", 17)) gm.ResetStartAllocation();
+            y += 58;
 
             var s = gm.PreviewStats();
-            float rowH = 88;
-            foreach (var t in CharacterStats.Visible)
+            var vis = CharacterStats.Visible;
+            float rowH = Mathf.Min(116f, (c.yMax - 14 - y) / vis.Length);
+            foreach (var t in vis)
             {
-                var row = new Rect(c.x + 20, y, c.width - 40, rowH - 8);
+                var row = new Rect(c.x + 18, y, c.width - 36, rowH - 8);
                 float hv = UIKit.Hover(row, "statrow" + t, true, false);
-                UIKit.Fill(row, new Color(1f, 0.8f, 0.5f, 0.03f + hv * 0.05f));
-                UIKit.Tex(new Rect(row.x, row.yMax - 2, row.width, 2), UITheme.LineFade, new Color(0.5f, 0.38f, 0.2f, 0.4f));
-
-                if (gm.StartAllocation[(int)t] > 0) UIKit.Fill(new Rect(row.x, row.y + 8, 3, row.height - 16), UITheme.GoldBright);
-                UIKit.Text(new Rect(row.x + 18, row.y + 8, 180, 34), GameText.StatName(t), 26, UITheme.Bone, serif: true, bold: true);
-                UIKit.Text(new Rect(row.x + 18, row.y + 44, 300, 24), GameText.StatShort(t), 15, UITheme.BoneDim);
-
                 int baseVal = Mathf.RoundToInt(gm.Character.baseStats.Get(t));
                 int alloc = gm.StartAllocation[(int)t];
                 int preview = 0;
 
-                // − · +1 · 전부 (먼저 처리해서 미리보기 표시)
-                var all = new Rect(row.xMax - 70, row.y + 22, 62, 38);
-                var plus = new Rect(all.x - 52, row.y + 22, 46, 38);
-                var minus = new Rect(plus.x - 52, row.y + 22, 46, 38);
-                if (UIKit.SmallButton(minus, "−", alloc > 0, 20)) gm.AdjustStartStat(t, -1);
-                if (UIKit.SmallButton(plus, "+1", left > 0, 18)) gm.AdjustStartStat(t, +1);
-                if (UIKit.SmallButton(all, "전부", left > 0, 16)) { int n = gm.StartPointsLeft; for (int k = 0; k < n; k++) gm.AdjustStartStat(t, +1); }
+                UIKit.NineSlice(row, alloc > 0 ? UITheme.PanelHeader : UITheme.Slot, 10, new Color(1, 1, 1, 0.9f + hv * 0.1f));
+                if (hv > 0.01f) UIKit.Outline(row, new Color(1f, 0.92f, 0.75f, 0.35f * hv));
+
+                // 글자 표식 + 이름 + 한 줄 설명
+                float mid = row.center.y;
+                UIKit.Emblem(new Rect(row.x + 16, mid - 28, 56, 56), GameText.StatGlyph(t), alloc > 0 ? UITheme.GoldBright : UITheme.Gold, alloc > 0);
+                UIKit.Text(new Rect(row.x + 86, mid - 32, 200, 36), GameText.StatName(t), 27, alloc > 0 ? UITheme.GoldBright : UITheme.Bone, serif: true, bold: true);
+                UIKit.Text(new Rect(row.x + 86, mid + 4, 230, 26), GameText.StatShort(t), 15, UITheme.BoneDim);
+
+                // 오른쪽: 큰 숫자 · − · +1 · 전부
+                var all = new Rect(row.xMax - 76, mid - 21, 62, 42);
+                var plus = new Rect(all.x - 54, mid - 21, 48, 42);
+                var minus = new Rect(plus.x - 54, mid - 21, 48, 42);
+                if (UIKit.SmallButton(minus, "−", alloc > 0, 22)) gm.AdjustStartStat(t, -1);
+                if (UIKit.SmallButton(plus, "+1", left > 0, 19)) gm.AdjustStartStat(t, +1);
+                if (UIKit.SmallButton(all, "전부", left > 0, 17)) { int k2 = gm.StartPointsLeft; for (int k = 0; k < k2; k++) gm.AdjustStartStat(t, +1); }
                 if (plus.Contains(UIKit.Mouse) && left > 0) { hoverStat = t; preview = 1; }
                 if (all.Contains(UIKit.Mouse) && left > 0) { hoverStat = t; preview = left; }
 
-                float pipsX = row.x + 330, pipsW = minus.x - 100 - pipsX;
-                UIKit.StatCells(new Rect(pipsX, row.y + 18, pipsW, 18), 20, baseVal, alloc, preview);
-                UIKit.Text(new Rect(pipsX, row.y + 44, pipsW + 90, 24), GameText.StatEffects(t, s), 15, UITheme.BoneDim);
-
                 float v = s.Get(t);
-                UIKit.Text(new Rect(minus.x - 92, row.y + 10, 80, 60), v.ToString("0") + (preview > 0 ? $"<size=18><color=#{UIKit.Hex(UITheme.Good)}> +{preview}</color></size>" : ""),
-                    38, alloc > 0 ? UITheme.GoldBright : UITheme.Bone, TextAnchor.MiddleRight, serif: true, bold: true);
+                UIKit.Text(new Rect(minus.x - 110, mid - 30, 98, 60), v.ToString("0") + (preview > 0 ? $"<size=19><color=#{UIKit.Hex(UITheme.Good)}> +{preview}</color></size>" : ""),
+                    40, alloc > 0 ? UITheme.GoldBright : UITheme.Bone, TextAnchor.MiddleRight, serif: true, bold: true);
 
-                UIKit.TooltipIf(new Rect(row.x, row.y, 340, row.height), GameText.StatTooltip(t));
+                // 가운데: 눈금 막대 + 실제 효과 꼬리표
+                float bx2 = row.x + 330, bw2 = minus.x - 124 - bx2;
+                UIKit.StatCells(new Rect(bx2, mid - 36, bw2, 16), 20, baseVal, alloc, preview);
+                Chips(new Rect(bx2, mid - 12, bw2, 24), GameText.StatEffects(t, s));
+
+                UIKit.TooltipIf(new Rect(row.x, row.y, 320, row.height), GameText.StatTooltip(t));
                 y += rowH;
+            }
+        }
+
+        /// <summary>"a · b · c" 글을 작은 꼬리표 여러 개로 (읽기 쉽게). 넘치면 거기서 멈춘다.</summary>
+        static void Chips(Rect r, string text)
+        {
+            float x = r.x, y = r.y;
+            foreach (var raw in text.Split('·'))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0) continue;
+                float w = UIKit.TextWidth(part, 15) + 20;
+                if (x + w > r.xMax)
+                {
+                    if (y > r.y) break;          // 두 줄까지
+                    x = r.x; y += r.height + 6;
+                }
+                var cr = new Rect(x, y, w, r.height);
+                UIKit.Fill(cr, new Color(0f, 0f, 0f, 0.5f));
+                UIKit.Outline(cr, new Color(0.6f, 0.56f, 0.48f, 0.35f));
+                UIKit.Text(cr, part, 15, UITheme.Bone, TextAnchor.MiddleCenter);
+                x += w + 6;
             }
         }
 
@@ -500,52 +527,74 @@ namespace Hunt.UI
             }
         }
 
-        // ------------------------------------------------------------------ Ⅲ 무장 선택
+        // ------------------------------------------------------------------ Ⅲ 무장 선택 (총 그림 카드)
         void DrawWeapons(GameManager gm, Rect c)
         {
             UIKit.Panel(c, "셋 · 무기 챙기기");
             int count = gm.SelectedPrimaries.Count;
-            UIKit.Text(new Rect(c.x + 30, c.y + 66, c.width - 60, 30),
-                $"주무기 <color=#{UIKit.Hex(count == GameManager.MaxPrimaries ? UITheme.Good : UITheme.GoldBright)}>{count} / {GameManager.MaxPrimaries}</color>  ·  권총(P9)은 기본 지급", 18, UITheme.BoneDim, TextAnchor.MiddleCenter);
+            UIKit.Text(new Rect(c.x + 30, c.y + 62, c.width - 60, 30),
+                $"주무기 <color=#{UIKit.Hex(count == GameManager.MaxPrimaries ? UITheme.Good : UITheme.GoldBright)}>{count} / {GameManager.MaxPrimaries}</color> 자루를 고른다  ·  권총은 기본으로 챙긴다", 19, UITheme.BoneDim, TextAnchor.MiddleCenter);
 
             var weapons = DefaultContent.Weapons;
-            float y = c.y + 106;
-            float rowH = (c.height - 180) / (weapons.Count - 1);
-            for (int i = 1; i < weapons.Count; i++)
+            int n = weapons.Count, cols = 3, rows = (n + cols - 1) / cols;
+            float gap = 14f, top = c.y + 100, bottom = c.yMax - 74;
+            float cw = (c.width - 40 - gap * (cols - 1)) / cols;
+            float ch = (bottom - top - gap * (rows - 1)) / rows;
+            // 무기 0번(권총)은 기본 지급 → 마지막 칸에
+            for (int k = 0; k < n; k++)
             {
+                int i = (k + 1) % n;
                 var w = weapons[i];
-                var r = new Rect(c.x + 20, y, c.width - 40, rowH - 8);
-                bool sel = gm.SelectedPrimaries.Contains(w);
+                bool basic = i == 0;
+                var r = new Rect(c.x + 20 + (k % cols) * (cw + gap), top + (k / cols) * (ch + gap), cw, ch);
+                bool sel = basic || gm.SelectedPrimaries.Contains(w);
                 bool full = !sel && count >= GameManager.MaxPrimaries;
-                bool click = UIKit.HitArea(r, "weapon" + w.id, out float hv);
+                bool click = UIKit.HitArea(r, "weapon" + w.id, out float hv, !basic);
+                if (basic) hv = 0f;
+                r.y -= hv * 4f;
 
-                UIKit.NineSlice(r, sel ? UITheme.PanelHeader : UITheme.Slot, 10, new Color(1, 1, 1, full ? 0.6f : 1f));
-                if (sel || hv > 0.01f)
-                    UIKit.NineSlice(new Rect(r.x - 2, r.y - 2, r.width + 4, r.height + 4), UITheme.Frame, 8, sel ? UITheme.GoldBright : new Color(1f, 0.8f, 0.5f, hv * 0.6f));
+                UIKit.NineSlice(r, sel && !basic ? UITheme.PanelHeader : UITheme.Slot, 10, new Color(1, 1, 1, full ? 0.55f : 1f));
+                if ((sel && !basic) || hv > 0.01f)
+                    UIKit.NineSlice(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), UITheme.Frame, 8, sel ? UITheme.GoldBright : new Color(1f, 0.8f, 0.5f, hv * 0.7f));
 
-                // 선택 표시
-                var mark = new Rect(r.x + 16, r.center.y - 14, 28, 28);
-                UIKit.Tex(mark, sel ? UITheme.Diamond : UITheme.DiamondHollow, sel ? UITheme.GoldBright : UITheme.GoldDim);
+                // 총 그림 (크게)
+                var pic = new Rect(r.x + 18, r.y + 12, r.width - 36, Mathf.Min(84f, ch * 0.33f));
+                if (sel && !basic) UIKit.Tex(new Rect(pic.x - 20, pic.y - 10, pic.width + 40, pic.height + 20), UITheme.Glow, new Color(1f, 0.92f, 0.75f, 0.10f));
+                Color picCol = basic ? new Color(0.7f, 0.68f, 0.64f, 0.7f) : full ? new Color(0.6f, 0.58f, 0.55f, 0.5f) : Color.Lerp(new Color(0.78f, 0.76f, 0.72f), Color.white, sel ? 1f : hv);
+                WeaponIcon.Draw(pic, w, picCol);
 
+                // 이름 · 종류
+                float y = pic.yMax + 4;
                 Color elem = CombatNames.ColorOf(w.damageType);
-                UIKit.Text(new Rect(r.x + 60, r.y + 8, 300, 32), w.displayName, 24, sel ? UITheme.GoldBright : UITheme.Bone, serif: true, bold: true);
-                UIKit.Text(new Rect(r.x + 60, r.y + 40, 300, 22),
-                    $"{GameText.WeaponClassName(w.weaponClass)}  ·  <color=#{UIKit.Hex(elem)}>{GameText.ElementName(w.damageType)}</color>  ·  무게 {w.weight}", 15, UITheme.BoneDim);
-                UIKit.Text(new Rect(r.x + 60, r.y + 62, 330, 22), GameText.WeaponFlavor(w), 14, UITheme.BoneDim, serif: true);
+                UIKit.Text(new Rect(r.x + 18, y, r.width - 36, 30), w.displayName, 23, sel && !basic ? UITheme.GoldBright : UITheme.Bone, serif: true, bold: true);
+                UIKit.Text(new Rect(r.x + 18, y + 30, r.width - 36, 22),
+                    $"{GameText.WeaponClassName(w.weaponClass)} · {(w.automatic ? "연발" : "단발")} · <color=#{UIKit.Hex(elem)}>{GameText.ElementName(w.damageType)}</color> · 무게 {w.weight}", 15, UITheme.BoneDim);
+                y += 58;
 
-                // 성능 막대
+                // 능력치: 숫자 + 굵은 막대 (2열 × 3줄)
                 float dps = w.damage * w.pellets * w.rpm / 60f;
-                float bx = r.x + 410, bw = (r.width - 430) / 3f - 14;
-                StatBar(new Rect(bx, r.y + 12, bw, 14), "위력", w.damage * w.pellets / 160f);
-                StatBar(new Rect(bx + bw + 14, r.y + 12, bw, 14), "초당 피해", dps / 400f);
-                StatBar(new Rect(bx + (bw + 14) * 2, r.y + 12, bw, 14), "장탄", w.magazine / 100f);
-                StatBar(new Rect(bx, r.y + 52, bw, 14), "안정", 1f - Mathf.Clamp01(w.recoilVertical / 6.5f));
-                StatBar(new Rect(bx + bw + 14, r.y + 52, bw, 14), "사거리", Mathf.Sqrt(Mathf.Clamp01(w.falloffEnd / 200f)));
-                StatBar(new Rect(bx + (bw + 14) * 2, r.y + 52, bw, 14), "저지력", Mathf.Sqrt(Mathf.Clamp01(w.knockback / 9f)));
+                float colW = (r.width - 36 - 18) / 2f, lh = Mathf.Max(26f, (r.yMax - 10 - y) / 3f);
+                string power = w.pellets > 1 ? $"{w.damage:0}×{w.pellets}" : $"{w.damage:0}";
+                WStat(new Rect(r.x + 18, y, colW, lh), "위력", power, w.damage * w.pellets / 160f);
+                WStat(new Rect(r.x + 18, y + lh, colW, lh), "초당 피해", $"{dps:0}", dps / 400f);
+                WStat(new Rect(r.x + 18, y + lh * 2, colW, lh), "장탄", $"{w.magazine}발", w.magazine / 100f);
+                float stab = 1f - Mathf.Clamp01(w.recoilVertical / 6.5f);
+                WStat(new Rect(r.x + 36 + colW, y, colW, lh), "안정", Word(stab), stab);
+                WStat(new Rect(r.x + 36 + colW, y + lh, colW, lh), "사거리", $"{w.falloffEnd:0}m", Mathf.Sqrt(Mathf.Clamp01(w.falloffEnd / 200f)));
+                float stop = Mathf.Sqrt(Mathf.Clamp01(w.knockback / 9f));
+                WStat(new Rect(r.x + 36 + colW, y + lh * 2, colW, lh), "저지력", Word(stop), stop);
+
+                // 고른 표시 (낙관)
+                if (sel)
+                {
+                    var seal = new Rect(r.xMax - 58, r.y + 10, 46, 46);
+                    UIKit.Tex(seal, UITheme.Seal, basic ? new Color(0.3f, 0.29f, 0.27f) : UITheme.Blood);
+                    UIKit.Text(seal, basic ? "기본" : "택", basic ? 15 : 24, UITheme.GoldBright, TextAnchor.MiddleCenter, serif: true, bold: basic);
+                }
+                UIKit.TooltipIf(r, $"<b>{w.displayName}</b>\n{GameText.WeaponFlavor(w)}");
 
                 if (click && !full) gm.ToggleWeapon(w);
                 else if (click && full) Hunt.UI.HUD.Notify("주무기는 둘까지. 먼저 하나를 내려놓아라.", UITheme.Warn);
-                y += rowH;
             }
 
             // 무게
@@ -553,57 +602,126 @@ namespace Hunt.UI
             float weight = DefaultContent.Pistol.weight;
             foreach (var wd in gm.SelectedPrimaries) weight += wd.weight;
             float pen = s.WeightPenalty(weight);
-            var wr = new Rect(c.x + 160, c.yMax - 54, c.width - 320, 18);
-            UIKit.Text(new Rect(c.x + 30, wr.y - 6, 130, 30), "무장 무게", 18, UITheme.BoneDim, serif: true);
-            UIKit.Bar(wr, weight / Mathf.Max(1f, s.CarryCapacity * 1.5f), pen < 1f ? UITheme.Warn : UITheme.Gold, $"{weight:0.0} / 한도 {s.CarryCapacity:0.0}", -1f, 14);
+            var wr = new Rect(c.x + 160, c.yMax - 50, c.width - 330, 20);
+            UIKit.Text(new Rect(c.x + 30, wr.y - 5, 130, 30), "무장 무게", 18, UITheme.BoneDim, serif: true);
+            UIKit.Bar(wr, weight / Mathf.Max(1f, s.CarryCapacity * 1.5f), pen < 1f ? UITheme.Warn : UITheme.Gold, $"{weight:0.0} / 한도 {s.CarryCapacity:0.0}", -1f, 15);
             UIKit.Tex(new Rect(wr.x + wr.width / 1.5f - 1, wr.y - 4, 2, wr.height + 8), UITheme.Pixel, UITheme.GoldBright);
-            if (pen < 1f)
-                UIKit.Text(new Rect(wr.xMax + 10, wr.y - 6, 150, 30), $"과적 −{Mathf.RoundToInt((1 - pen) * 100)}%", 17, UITheme.Warn, bold: true);
+            UIKit.Text(new Rect(wr.xMax + 10, wr.y - 5, 160, 30), pen < 1f ? $"과적 −{Mathf.RoundToInt((1 - pen) * 100)}%" : "가볍다", 17, pen < 1f ? UITheme.Warn : UITheme.Good, bold: true);
         }
 
-        static void StatBar(Rect r, string label, float t)
+        static string Word(float t) => t > 0.8f ? "아주 높음" : t > 0.6f ? "높음" : t > 0.4f ? "보통" : t > 0.2f ? "낮음" : "아주 낮음";
+
+        /// <summary>무기 카드 능력치 한 줄: 왼쪽 이름, 오른쪽 굵은 숫자, 아래 굵은 막대.</summary>
+        static void WStat(Rect r, string label, string value, float t)
         {
-            UIKit.Text(new Rect(r.x, r.y - 2, r.width, 18), label, 13, UITheme.BoneDim);
-            var b = new Rect(r.x, r.y + 18, r.width, 8);
-            UIKit.Fill(b, new Color(0, 0, 0, 0.6f));
-            UIKit.Tex(new Rect(b.x, b.y, b.width * Mathf.Clamp01(t), b.height), UITheme.BarFill, Color.Lerp(UITheme.Blood, UITheme.Gold, Mathf.Clamp01(t)));
+            t = Mathf.Clamp01(t);
+            UIKit.Text(new Rect(r.x, r.y, r.width * 0.5f, 20), label, 15, UITheme.BoneDim);
+            UIKit.Text(new Rect(r.x + r.width * 0.4f, r.y, r.width * 0.6f, 20), value, 17, UITheme.Bone, TextAnchor.MiddleRight, bold: true);
+            var b = new Rect(r.x, r.y + 21, r.width, 6);
+            UIKit.Fill(b, new Color(0, 0, 0, 0.65f));
+            UIKit.Fill(new Rect(b.x, b.y, b.width * t, b.height), Color.Lerp(new Color(0.55f, 0.5f, 0.42f), UITheme.GoldBright, t));
+            for (int i = 1; i < 5; i++) UIKit.Fill(new Rect(b.x + b.width * i / 5f, b.y, 1, b.height), new Color(0, 0, 0, 0.7f));
         }
 
-        // ------------------------------------------------------------------ Ⅳ 출정
+        // ------------------------------------------------------------------ Ⅳ 출정 (스테이지 고르기 + 짧은 요약)
+        public struct StageInfo { public string name, sub, desc, env; public bool ready; }
+        public static readonly StageInfo[] Stages =
+        {
+            new StageInfo { name = "역병의 마을", sub = "조선 망자 · 비 오는 시골 마을", env = "Env/grey_roof_tiles_diff", ready = true,
+                desc = "갓 쓴 망자들이 이웃의 얼굴로 걸어온다.\n다섯째 밤, 역병 대감이 깨어난다." },
+            new StageInfo { name = "괴이의 산", sub = "여러 괴물 · 안개 낀 산길", env = "Env/mossy_rock_diff", ready = false,
+                desc = "망자만이 아니다. 산에서 이름 모를 것들이 내려온다.\n(괴물 모델 준비 중)" },
+        };
+        public static int SelectedStage
+        {
+            get { int v = 0; try { v = PlayerPrefs.GetInt("hunt.stage", 0); } catch { } return Mathf.Clamp(v, 0, Stages.Length - 1); }
+            set { try { PlayerPrefs.SetInt("hunt.stage", value); } catch { } }
+        }
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> stageTex = new System.Collections.Generic.Dictionary<string, Texture2D>();
+
         void DrawDeploy(GameManager gm, Rect c)
         {
             UIKit.Panel(c, "넷 · 길 나서기");
-            float y = c.y + 90;
-            UIKit.Text(new Rect(c.x, y, c.width, 50), "준비는 끝났다.", 40, UITheme.Bone, TextAnchor.MiddleCenter, serif: true, bold: true);
-            y += 56;
-            UIKit.Text(new Rect(c.x + 60, y, c.width - 120, 60),
-                "비가 그치지 않는 마을. 무덤에서 나온 것들이 이웃의 얼굴로 걸어온다.\n해가 지면 그것들이 온다. 살아서 아침을 맞아라.", 18, UITheme.BoneDim, TextAnchor.MiddleCenter, serif: true, wrap: true);
-            y += 90;
-            UIKit.Divider(new Rect(c.center.x - 260, y, 520, 12));
-            y += 34;
+            int stage = SelectedStage;
+            if (!Stages[stage].ready) { stage = 0; SelectedStage = 0; }
 
+            // ---- 스테이지 카드 ----
+            float top = c.y + 66, gap = 16;
+            float sw = (c.width - 40 - gap * (Stages.Length - 1)) / Stages.Length, sh = 250;
+            for (int i = 0; i < Stages.Length; i++)
+            {
+                var st = Stages[i];
+                var r = new Rect(c.x + 20 + i * (sw + gap), top, sw, sh);
+                bool sel = i == stage;
+                bool click = UIKit.HitArea(r, "stage" + i, out float hv, st.ready);
+
+                if (!stageTex.TryGetValue(st.env, out var bg)) { bg = Resources.Load<Texture2D>(st.env); stageTex[st.env] = bg; }
+                if (bg != null) GUI.DrawTextureWithTexCoords(r, bg, new Rect(0, 0, 1.6f * r.width / r.height, 1.6f), true);
+                UIKit.Fill(r, new Color(0.02f, 0.02f, 0.025f, st.ready ? 0.62f - hv * 0.08f : 0.8f));
+                if (sel) UIKit.Tex(new Rect(r.x - 30, r.y + r.height * 0.3f, r.width + 60, r.height), UITheme.Glow, new Color(0.7f, 0.05f, 0.04f, 0.35f));
+                UIKit.Outline(r, sel ? UITheme.GoldBright : new Color(0.6f, 0.56f, 0.48f, 0.4f + hv * 0.4f), sel ? 2f : 1f);
+
+                UIKit.Text(new Rect(r.x + 24, r.y + 14, 200, 26), $"{i + 1}번 길", 17, UITheme.BoneDim, serif: true);
+                UIKit.Text(new Rect(r.x + 24, r.y + 42, r.width - 48, 52), st.name, 40, st.ready ? UITheme.GoldBright : UITheme.Ash, serif: true, bold: true);
+                UIKit.Text(new Rect(r.x + 24, r.y + 96, r.width - 48, 26), st.sub, 18, st.ready ? UITheme.Bone : UITheme.Ash);
+                UIKit.Text(new Rect(r.x + 24, r.y + 132, r.width - 48, 60), st.desc, 16, st.ready ? UITheme.BoneDim : UITheme.Ash, TextAnchor.UpperLeft, serif: true, wrap: true);
+                if (i == 0)
+                {
+                    int bw = 0; try { bw = PlayerPrefs.GetInt("hunt.best.wave", 0); } catch { }
+                    UIKit.Text(new Rect(r.x + 24, r.yMax - 40, r.width - 48, 26), bw > 0 ? $"최고 기록  {bw}째 밤" : "아직 기록 없음", 16, UITheme.BoneDim);
+                }
+                if (!st.ready)
+                {
+                    var lk = new Rect(r.xMax - 120, r.yMax - 46, 100, 32);
+                    UIKit.Fill(lk, new Color(0, 0, 0, 0.6f));
+                    UIKit.Outline(lk, new Color(0.5f, 0.48f, 0.44f, 0.6f));
+                    UIKit.Text(lk, "준비 중", 17, UITheme.BoneDim, TextAnchor.MiddleCenter, bold: true);
+                }
+                if (sel)
+                {
+                    var seal = new Rect(r.xMax - 66, r.y + 14, 50, 50);
+                    UIKit.Tex(seal, UITheme.Seal, UITheme.Blood);
+                    UIKit.Text(seal, "택", 26, UITheme.GoldBright, TextAnchor.MiddleCenter, serif: true);
+                }
+                if (click) SelectedStage = i;
+            }
+
+            // ---- 짧은 요약: 몸 · 기질 · 무장 ----
+            float y = top + sh + 22;
+            var sum = new Rect(c.x + 20, y, c.width - 40, 150);
+            UIKit.Fill(sum, new Color(0, 0, 0, 0.35f));
+            UIKit.Outline(sum, new Color(0.6f, 0.56f, 0.48f, 0.25f));
             var s = gm.PreviewStats();
-            string stats = "";
+            float x = sum.x + 22;
             foreach (var t in CharacterStats.Visible)
             {
                 int a = gm.StartAllocation[(int)t];
-                stats += $"{GameText.StatName(t)} <color=#{UIKit.Hex(a > 0 ? UITheme.GoldBright : UITheme.Bone)}>{s.Get(t):0}</color>     ";
+                UIKit.Text(new Rect(x, sum.y + 12, 90, 22), GameText.StatName(t), 15, UITheme.BoneDim, TextAnchor.MiddleCenter);
+                UIKit.Text(new Rect(x, sum.y + 34, 90, 40), $"{s.Get(t):0}", 32, a > 0 ? UITheme.GoldBright : UITheme.Bone, TextAnchor.MiddleCenter, serif: true, bold: true);
+                x += 92;
             }
-            UIKit.Text(new Rect(c.x, y, c.width, 30), stats, 19, UITheme.BoneDim, TextAnchor.MiddleCenter, serif: true);
-            y += 44;
-            UIKit.Text(new Rect(c.x, y, c.width, 30), $"기질 — <color=#{UIKit.Hex(UITheme.GoldBright)}>{Traits.Name(gm.StartTrait)}</color> : {Traits.Describe(gm.StartTrait)}", 19, UITheme.BoneDim, TextAnchor.MiddleCenter, serif: true);
-            y += 40;
-            string arms = "";
-            foreach (var wd in gm.SelectedPrimaries) arms += $"{wd.displayName}  ·  ";
-            arms += DefaultContent.Pistol.displayName;
-            UIKit.Text(new Rect(c.x, y, c.width, 30), $"무장 — <color=#{UIKit.Hex(UITheme.Bone)}>{arms}</color>", 19, UITheme.BoneDim, TextAnchor.MiddleCenter, serif: true);
-            y += 70;
+            UIKit.Text(new Rect(sum.x + 22, sum.y + 84, x - sum.x - 30, 26), $"기질  <color=#{UIKit.Hex(UITheme.GoldBright)}>{Traits.Name(gm.StartTrait)}</color>", 18, UITheme.BoneDim, TextAnchor.MiddleCenter, serif: true);
+            UIKit.Text(new Rect(sum.x + 22, sum.y + 110, x - sum.x - 30, 26), Traits.Describe(gm.StartTrait), 14, UITheme.BoneDim, TextAnchor.MiddleCenter);
 
+            // 무장: 총 그림 세 개
+            float gx = x + 20, gw = (sum.xMax - 20 - gx) / 3f;
+            int gi = 0;
+            var arms = new System.Collections.Generic.List<Hunt.Data.WeaponData>(gm.SelectedPrimaries) { DefaultContent.Pistol };
+            foreach (var wd in arms)
+            {
+                var gr = new Rect(gx + gi * gw, sum.y + 14, gw - 10, 92);
+                UIKit.Fill(gr, new Color(1f, 0.95f, 0.85f, 0.04f));
+                WeaponIcon.Draw(new Rect(gr.x + 10, gr.y + 8, gr.width - 20, gr.height - 16), wd, new Color(0.85f, 0.83f, 0.78f));
+                UIKit.Text(new Rect(gr.x, gr.yMax + 4, gr.width, 26), wd.displayName, 16, UITheme.Bone, TextAnchor.MiddleCenter, serif: true, bold: true);
+                gi++;
+            }
+
+            // ---- 길 나서기 ----
             bool ready = gm.StartPointsLeft == 0;
-            var br = new Rect(c.center.x - 170, y, 340, 84);
+            var br = new Rect(c.center.x - 180, sum.yMax + 26, 360, 80);
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.5f);
             if (ready) UIKit.Tex(new Rect(br.x - 60, br.y - 40, br.width + 120, br.height + 80), UITheme.Glow, new Color(0.9f, 0.1f, 0.08f, 0.25f + 0.2f * pulse));
-            if (UIKit.Button(br, "길 나서기", 36, false, ready, ready ? "Enter" : "단련 포인트를 모두 써라")) TryDeploy(gm);
+            if (UIKit.Button(br, "길 나서기", 34, false, ready, ready ? $"{Stages[stage].name} · Enter" : "단련 포인트를 모두 써라")) TryDeploy(gm);
         }
 
         void TryDeploy(GameManager gm)
