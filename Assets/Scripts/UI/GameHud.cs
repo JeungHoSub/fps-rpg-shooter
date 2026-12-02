@@ -1439,11 +1439,11 @@ namespace Hunt.UI
                 // X자 짧은 선 4개: 맞히면 흰색, 급소 주황, 처치는 붉고 크게 — 처음 크게 튀었다가 오므라들며 사라진다
                 bool killMark = p.Weapons.LastHitKill;
                 Color hc = killMark ? UITheme.BloodBright : p.Weapons.LastHitWeak ? new Color(1f, 0.62f, 0.15f) : Color.white;
-                float k = Mathf.Clamp01(p.Weapons.HitMarker / 0.12f);           // 1 → 0
+                float k = Mathf.Clamp01(p.Weapons.HitMarker / 0.18f);           // 1 → 0
                 hc.a = Mathf.Clamp01(k * 1.6f);
-                float inner = (killMark ? 9f : 7f) + (1f - k) * 3f;
-                float len = (killMark ? 13f : 9f) * (0.7f + 0.3f * k) + (1f - UIKit.EaseOut((1f - k) * 3f)) * 4f;
-                float thick = killMark ? 3f : 2f;
+                float inner = (killMark ? 11f : 8f) + (1f - k) * 4f;
+                float len = (killMark ? 17f : 12f) * (0.7f + 0.3f * k) + (1f - UIKit.EaseOut((1f - k) * 3f)) * 5f;
+                float thick = killMark ? 3.5f : 2.5f;
                 var keep = GUI.matrix;
                 for (int i = 0; i < 4; i++)
                 {

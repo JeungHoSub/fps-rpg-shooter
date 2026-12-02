@@ -639,6 +639,7 @@ namespace Hunt.Monsters
             knockVel += kdir.normalized * (kb * 2.2f + 0.5f * (1f - knockbackResist));
             if (knockVel.magnitude > 9f) knockVel = knockVel.normalized * 9f;
             if (kb > 1.2f) stagger = Mathf.Max(stagger, Mathf.Min(0.35f, 0.08f + kb * 0.05f));
+            else if (!IsBoss) stagger = Mathf.Max(stagger, 0.05f * (1f - knockbackResist)); // 아무 총알이든 맞는 순간 '움찔' 멈춤
             if (rig != null)
             {
                 rig.Flinch(info.direction, Mathf.Clamp01(kb / 4f + (crit ? 0.3f : 0f) + (zone == HitZone.WeakPoint ? 0.2f : 0f)), zone == HitZone.Head);

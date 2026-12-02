@@ -181,7 +181,7 @@ namespace Hunt.Player
                 SFX.PlayPitched(SFX.Bolt, 0.75f, cyclePitch);
                 // 펌프·노리쇠를 당기는 순간 빈 탄피가 튀어나온다 (산탄 = 붉은 껍데기)
                 var ctc = cam.transform;
-                FX.Casing(ctc.position + ctc.forward * 0.45f + ctc.right * 0.12f - ctc.up * 0.1f, ctc.right, ctc.up, cyclePitch > 1f);
+                FX.Casing(ctc.position + ctc.forward * 0.45f + ctc.right * 0.12f - ctc.up * 0.1f, ctc.right, ctc.up, cyclePitch > 1f ? 2 : 3);
             }
 
             // 빈 탄창이 발밑에 떨어지는 '달그락'
@@ -813,7 +813,12 @@ namespace Hunt.Player
             {
                 var ct = cam.transform;
                 Vector3 mz = viewModel.MuzzlePosition;
-                if (wc != WeaponClass.Shotgun && wc != WeaponClass.Sniper) FX.Casing(mz - ct.forward * 0.35f + ct.right * 0.03f, ct.right, ct.up, false);
+                bool pumpOrBolt = (wc == WeaponClass.Shotgun && !w.data.automatic) || (wc == WeaponClass.Sniper && w.data.rpm < 100f);
+                if (!pumpOrBolt)
+                {
+                    int kind = wc == WeaponClass.Pistol || wc == WeaponClass.SMG ? 1 : wc == WeaponClass.Shotgun ? 2 : wc == WeaponClass.Sniper || wc == WeaponClass.LMG ? 3 : 0;
+                    FX.Casing(mz - ct.forward * 0.35f + ct.right * 0.03f, ct.right, ct.up, kind);
+                }
                 FX.MuzzleSmoke(mz, ct.forward, wc == WeaponClass.Shotgun || wc == WeaponClass.Sniper ? 2.2f : 0.7f);
             }
             SFX.PlayShot(w.data, 0.9f * Mathf.Lerp(0.45f, 1f, (w.NoiseMult - 0.4f) / 0.6f)); // 실총 녹음 + 저음 층 (소음기면 작게)
@@ -823,10 +828,7 @@ namespace Hunt.Player
                 int low = Mathf.Max(2, Mathf.CeilToInt(w.MagazineSize * 0.2f));
                 if (w.ammoInMag < low) SFX.PlayPitched(SFX.LowAmmoTick, 0.25f, 1f + (low - w.ammoInMag) * 0.08f);
             }
-            // 탄피 떨어지는 소리 (펌프·볼트식은 장전 동작 때)
-            bool manual = (w.data.weaponClass == WeaponClass.Shotgun && !w.data.automatic) || (w.data.weaponClass == WeaponClass.Sniper && w.data.rpm < 100f);
-            if (w.data.weaponClass != WeaponClass.Flamethrower && w.data.weaponClass != WeaponClass.Launcher && !manual)
-                SFX.Play(SFX.Casing, 0.18f, 0.2f);
+            // 탄피 떨어지는 소리는 탄피가 실제로 바닥에 닿을 때 (ShellCasings)
             Noise.Emit(player.transform.position, Noise.ShotRadius(w.data.weaponClass) * w.NoiseMult, true);
             if (w.NoiseMult > 0.7f) Noise.MuzzleFlash(); // 소음기를 달면 총구 불꽃도 거의 안 보인다
             float shake = w.data.weaponClass == WeaponClass.Shotgun || w.data.weaponClass == WeaponClass.Sniper || w.data.weaponClass == WeaponClass.Launcher ? 1.4f
@@ -954,7 +956,15 @@ namespace Hunt.Player
                 else if (pellets == 1 || i % 3 == 0) FX.Tracer(muzzle, end, tracer, tracerWidth);
             }
 
-            if (anyHit) SFX.Play(SFX.HitFor(w.data.weaponClass), pellets > 1 ? 0.8f : 0.6f, 0.08f);
+            if (anyHit)
+            {
+                var hc = w.data.weaponClass;
+                bool heavy = hc == WeaponClass.Shotgun || hc == WeaponClass.Sniper;
+                SFX.Play(SFX.HitFor(hc), heavy ? 1f : 0.9f, 0.06f);
+                if (heavy || hc == WeaponClass.LMG) SFX.PlayPitched(SFX.BodyFall, heavy ? 0.5f : 0.3f, heavy ? 0.8f : 1f); // 살에 박히는 묵직한 '퍽' 한 겹 더
+                fovKick = Mathf.Max(fovKick, heavy ? 1.3f : 0.45f);   // 맞힐 때마다 화면이 살짝 당겨짐
+                if (hc == WeaponClass.Shotgun && !anyKill && GameManager.Instance != null) GameManager.Instance.HitStop(0.03f);
+            }
             if (anyArmor) { SFX.PlayPitched(SFX.Casing, 0.7f, 0.8f); SFX.PlayPitched(SFX.HitTick, 0.35f, 1.9f); } // 갑옷에 튕기는 '팅'
             if (anyKill)
             {
@@ -1010,7 +1020,7 @@ namespace Hunt.Player
         void OnHitResult(WeaponInstance w, DamageResult res, DamageInfo info, Vector3 point)
         {
             if (!res.hit) return;
-            HitMarker = 0.12f;
+            HitMarker = 0.18f;
             LastHitWeak = res.zone == HitZone.WeakPoint || res.zone == HitZone.Head;
             LastHitKill = res.killed;
             if (res.killed && res.zone == HitZone.Head)

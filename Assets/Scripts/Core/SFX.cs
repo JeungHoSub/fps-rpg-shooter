@@ -1061,6 +1061,37 @@ namespace Hunt.Core
             return Clip("earring", d);
         });
 
+        /// <summary>놋쇠 탄피가 바닥에 '팅—' 부딪는 소리: 어긋난 높은 배음 여러 개가 따로 사그라든다 (variant 0~2). plastic=산탄 껍데기(둔탁).</summary>
+        public static AudioClip CasingDrop(int variant, bool plastic) => Get($"casingdrop{variant}{(plastic ? "p" : "")}", () =>
+        {
+            var rnd = new System.Random(77 + variant * 13 + (plastic ? 5 : 0));
+            float len = plastic ? 0.18f : 0.42f;
+            int n = (int)(Rate * len);
+            var d = new float[n];
+            float baseHz = plastic ? 900f : 3150f + variant * 420f;
+            float[] ratio = { 1f, 1.73f, 2.61f, 3.58f, 4.9f };
+            float[] amp = { 0.5f, 0.35f, 0.25f, 0.16f, 0.1f };
+            float[] dec = plastic ? new[] { 45f, 60f, 80f, 100f, 120f } : new[] { 9f, 13f, 19f, 26f, 34f };
+            // 두 번 튀는 소리: 두 번째는 작고 조금 늦게
+            float second = 0.07f + variant * 0.025f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float v = 0f;
+                for (int b = 0; b < 2; b++)
+                {
+                    float lt = t - (b == 0 ? 0f : second);
+                    if (lt < 0f) continue;
+                    float g = b == 0 ? 1f : 0.45f;
+                    for (int k = 0; k < ratio.Length; k++)
+                        v += Mathf.Sin(2f * Mathf.PI * baseHz * ratio[k] * (1f + b * 0.004f) * lt) * amp[k] * Mathf.Exp(-lt * dec[k]) * g;
+                    if (lt < 0.004f) v += ((float)rnd.NextDouble() * 2f - 1f) * (1f - lt / 0.004f) * 0.6f * g; // 부딪는 순간 딱
+                }
+                d[i] = SoftClip(v * (plastic ? 0.9f : 0.55f));
+            }
+            return Clip("casingdrop", d);
+        });
+
         static AudioClip MakeTone(float len, float hzStart, float hzEnd, float amp)
         {
             int n = (int)(Rate * len);

@@ -485,12 +485,9 @@ namespace Hunt.Core
 
         /// <summary>괴물 명중: 체액 튀김. 약점은 주황색 진액, 장갑은 뼛조각.</summary>
         /// <summary>탄피: 총 오른쪽 위로 튀어나가 떨어지는 놋쇠 조각.</summary>
-        public static void Casing(Vector3 pos, Vector3 right, Vector3 up, bool shell)
-        {
-            Vector3 v = right * Random.Range(1.6f, 2.6f) + up * Random.Range(1.2f, 2.2f) + Random.insideUnitSphere * 0.4f;
-            Color c = shell ? new Color(0.75f, 0.12f, 0.08f) : new Color(0.85f, 0.65f, 0.28f);
-            Emit(sparks, pos, v, shell ? 0.05f : 0.032f, Random.Range(0.6f, 0.9f), c); // 날아가는 방향으로 늘어난 놋쇠 (둥근 점보다 탄피처럼)
-        }
+        public static void Casing(Vector3 pos, Vector3 right, Vector3 up, bool shell) => ShellCasings.Eject(pos, right, up, shell ? 2 : 0);
+        /// <summary>kind: 0 소총탄, 1 권총탄, 2 산탄, 3 큰 소총탄.</summary>
+        public static void Casing(Vector3 pos, Vector3 right, Vector3 up, int kind) => ShellCasings.Eject(pos, right, up, kind);
 
         /// <summary>총구 연기: 쏘고 나서 피어오르는 희미한 연기.</summary>
         /// <summary>연기 한 덩이 (제자리에서 천천히 퍼지며 떠오름).</summary>
@@ -535,13 +532,20 @@ namespace Hunt.Core
                 Vector3 v = (shotDir * 0.6f + Random.insideUnitSphere).normalized * Random.Range(1.5f, 4.5f) + Vector3.up;
                 Emit(debris, point, v, Random.Range(0.04f, 0.1f), Random.Range(0.3f, 0.6f), color * Random.Range(0.75f, 1.1f));
             }
+            // 총알이 빠져나가는 쪽으로 '촤악' 뿜어지는 가는 피 줄기 (타격감의 핵심)
+            int spray = amount * 2;
+            for (int i = 0; i < spray; i++)
+            {
+                Vector3 v = (shotDir + Random.insideUnitSphere * 0.35f).normalized * Random.Range(4f, 8.5f) + Vector3.up * Random.Range(0f, 1.2f);
+                Emit(debris, point + shotDir * 0.08f, v, Random.Range(0.025f, 0.05f), Random.Range(0.3f, 0.55f), color * Random.Range(0.7f, 1f));
+            }
             // 맞은 자리에서 확 퍼지는 피 안개 (총알이 나가는 쪽으로 조금 더)
-            int puffs = amount >= 8 ? 3 : 2;
+            int puffs = amount >= 8 ? 4 : 3;
             for (int i = 0; i < puffs; i++)
             {
-                Color mc = new Color(color.r * 0.8f, color.g * 0.6f, color.b * 0.6f, 0.45f);
-                Emit(mist, point + shotDir * 0.05f, shotDir * Random.Range(0.6f, 1.6f) + Random.insideUnitSphere * 0.5f,
-                    Random.Range(0.22f, 0.36f), Random.Range(0.3f, 0.45f), mc);
+                Color mc = new Color(color.r * 0.8f, color.g * 0.6f, color.b * 0.6f, 0.55f);
+                Emit(mist, point + shotDir * 0.05f, shotDir * Random.Range(0.8f, 2.2f) + Random.insideUnitSphere * 0.6f,
+                    Random.Range(0.3f, 0.5f), Random.Range(0.3f, 0.5f), mc);
             }
         }
 
