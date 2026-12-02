@@ -250,7 +250,7 @@ namespace Hunt.UI
             // 먹 붓질 위에 궁서체 제목, 옆에 붉은 낙관
             UIKit.BrushTitle(new Rect(0, y + 22, W, 80), GameText.Title, 70, new Color(0f, 0f, 0f, 0.85f), UITheme.GoldBright);
             float tw = UIKit.TextWidth(GameText.Title, 70, true);
-            UIKit.Emblem(new Rect(W / 2 + tw / 2 + 14, y + 34, 58, 58), "역병", UITheme.Blood, true);
+            UIKit.Emblem(new Rect(W / 2 + tw / 2 + 30, y + 34, 58, 58), "역병", UITheme.Blood, true);
             UIKit.Text(new Rect(0, y + 100, W, 30), GameText.Tagline, 18, UITheme.BoneDim, TextAnchor.MiddleCenter, serif: true);
             // 지난 최고 기록 (사망 화면에서 저장)
             int bw = 0, bk = 0;
@@ -319,7 +319,10 @@ namespace Hunt.UI
             }
 
             float y = r.y + 64;
-            UIKit.Text(new Rect(r.x + 24, y, r.width - 48, 30), $"{gm.Character.displayName}  <size=16><color=#{UIKit.Hex(UITheme.BoneDim)}>· 1단계 · 홀로 남은 자</color></size>", 26, UITheme.Bone, serif: true, bold: true);
+            // 이름은 궁서체, 작은 부제는 고딕 (작은 궁서체는 화면이 줄면 번져 보인다)
+            UIKit.Text(new Rect(r.x + 24, y, r.width - 48, 30), gm.Character.displayName, 26, UITheme.Bone, serif: true, bold: true);
+            float nw = UIKit.TextWidth(gm.Character.displayName, 26, true, true);
+            UIKit.Text(new Rect(r.x + 24 + nw + 12, y + 3, r.width - 60 - nw, 28), "1단계 · 홀로 남은 자", 15, UITheme.BoneDim);
             y += 34;
 
             // 6각형 차트
@@ -357,11 +360,11 @@ namespace Hunt.UI
 
             UIKit.Divider(new Rect(r.x + 30, y, r.width - 60, 10));
             y += 18;
-            UIKit.Text(new Rect(r.x + 28, y, r.width - 56, 26), $"기질  <color=#{UIKit.Hex(UITheme.GoldBright)}>{Traits.Name(gm.StartTrait)}</color>", 18, UITheme.BoneDim, serif: true);
+            UIKit.Text(new Rect(r.x + 28, y, r.width - 56, 26), $"기질   <color=#{UIKit.Hex(UITheme.GoldBright)}>{Traits.Name(gm.StartTrait)}</color>", 17, UITheme.BoneDim);
             y += 28;
             string arms = "";
             foreach (var wd in gm.SelectedPrimaries) arms += (arms.Length > 0 ? " · " : "") + wd.displayName;
-            UIKit.Text(new Rect(r.x + 28, y, r.width - 56, 26), $"무장  <color=#{UIKit.Hex(UITheme.Bone)}>{arms}</color>", 18, UITheme.BoneDim, serif: true);
+            UIKit.Text(new Rect(r.x + 28, y, r.width - 56, 26), $"무장   <color=#{UIKit.Hex(UITheme.Bone)}>{arms}</color>", 17, UITheme.BoneDim);
         }
 
         void Line(Rect r, ref float y, string label, float v, float? pv, string fmt, string suffix = "")
@@ -661,7 +664,7 @@ namespace Hunt.UI
 
                 if (!stageTex.TryGetValue(st.env, out var bg)) { bg = Resources.Load<Texture2D>(st.env); stageTex[st.env] = bg; }
                 if (bg != null) GUI.DrawTextureWithTexCoords(r, bg, new Rect(0, 0, 1.6f * r.width / r.height, 1.6f), true);
-                UIKit.Fill(r, new Color(0.02f, 0.02f, 0.025f, st.ready ? 0.62f - hv * 0.08f : 0.8f));
+                UIKit.Fill(r, new Color(0.02f, 0.02f, 0.025f, !st.ready ? 0.85f : sel ? 0.6f : 0.78f - hv * 0.1f)); // 고르지 않은 길은 더 어둡게 (이끼 무늬가 지저분해 보이지 않게)
                 if (sel) UIKit.Tex(new Rect(r.x - 30, r.y + r.height * 0.3f, r.width + 60, r.height), UITheme.Glow, new Color(0.7f, 0.05f, 0.04f, 0.35f));
                 UIKit.Outline(r, sel ? UITheme.GoldBright : new Color(0.6f, 0.56f, 0.48f, 0.4f + hv * 0.4f), sel ? 2f : 1f);
 
@@ -751,7 +754,7 @@ namespace Hunt.UI
                     GoTo(step + 1);
             }
             UIKit.Text(new Rect(c.x + 220, y, c.width - 460, 54),
-                "WASD 이동 · Shift 달리기 · Ctrl 앉기(달리며 미끄러지기) · 좌클릭 사격 · 우클릭 조준 · R 장전 · F 손전등\nE 줍기·상자(없으면 재생) · M 지도 · G 수류탄 · V 칼 · Q 광폭화 · Tab 서낭당 · Esc 일시정지", 14, UITheme.Ash, TextAnchor.MiddleCenter);
+                "WASD 이동 · Shift 달리기 · Ctrl 앉기 · 좌클릭 사격 · 우클릭 조준 · R 장전\nF 손전등 · E 줍기 · M 지도 · G 수류탄 · V 칼 · Q 광폭화 · Tab 서낭당 · Esc 멈춤", 16, UITheme.BoneDim, TextAnchor.MiddleCenter); // 14px 잿빛은 읽기 어려웠다
             // 빠른 출정: 지난 판 설정 그대로(포인트를 다 썼으면), 처음이면 기본 설정으로
             if (step == 0)
             {
