@@ -29,6 +29,8 @@ namespace Hunt.Data
         public float[] resistances = new float[5];
 
         public float scale = 1f;
+        [Tooltip("괴물 모델 묶음 (Resources/Monsters/<이름>). 비면 조선 망자 모델 + 갓·소복")]
+        public string rigSet;
         public Color color = Color.gray;
 
         public int xp = 10;

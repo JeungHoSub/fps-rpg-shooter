@@ -629,8 +629,8 @@ namespace Hunt.UI
         {
             new StageInfo { name = "역병의 마을", sub = "조선 망자 · 비 오는 시골 마을", env = "Env/grey_roof_tiles_diff", ready = true,
                 desc = "갓 쓴 망자들이 이웃의 얼굴로 걸어온다.\n다섯째 밤, 역병 대감이 깨어난다." },
-            new StageInfo { name = "괴이의 산", sub = "여러 괴물 · 안개 낀 산길", env = "Env/mossy_rock_diff", ready = false,
-                desc = "망자만이 아니다. 산에서 이름 모를 것들이 내려온다.\n(괴물 모델 준비 중)" },
+            new StageInfo { name = "괴이의 산", sub = "여러 괴물 · 짙은 안개", env = "Env/mossy_rock_diff", ready = true,
+                desc = "백골·그림자 귀신·기생체·두억시니·산짐승이 안개 속에서 내려온다.\n다섯째 밤, 산군이 깨어난다." },
         };
         public static int SelectedStage
         {

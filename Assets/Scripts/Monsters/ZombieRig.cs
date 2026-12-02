@@ -20,8 +20,9 @@ namespace Hunt.Monsters
         const string MixamoModel = "Mixamo/Romero";           // Mixamo 실사 망자
         const string MixamoAnims = "Mixamo/Anims/Zombie_";
 
-        static GameObject prefab;
-        static AnimationClip[] clips;
+        static GameObject basePrefab;
+        static AnimationClip[] baseClips;
+        AnimationClip[] clips;   // 이 개체가 쓰는 동작 (괴물마다 다를 수 있다)
         static bool loaded;
         public static bool IsMixamo { get; private set; }
 
@@ -46,8 +47,8 @@ namespace Hunt.Monsters
             cl[(int)Anim.Scream] = FirstClip(MixamoAnims + "Scream");
             cl[(int)Anim.Death] = FirstClip(MixamoAnims + "Death");
             if (cl[(int)Anim.Walk] == null) { Debug.LogWarning("[Hunt] Mixamo 동작을 찾지 못해 기본 좀비를 씁니다."); return; }
-            prefab = p;
-            clips = cl;
+            basePrefab = p;
+            baseClips = cl;
             IsMixamo = true;
         }
 
@@ -60,22 +61,52 @@ namespace Hunt.Monsters
                     loaded = true;
                     LoadMixamo();
                     if (IsMixamo) return true;
-                    prefab = Resources.Load<GameObject>(ResPath);
-                    clips = new AnimationClip[AnimCount];
+                    basePrefab = Resources.Load<GameObject>(ResPath);
+                    baseClips = new AnimationClip[AnimCount];
                     foreach (var c in Resources.LoadAll<AnimationClip>(ResPath))
                     {
                         if (c == null || c.name.StartsWith("__preview__")) continue;
                         string n = c.name.ToLowerInvariant();
-                        if (n.Contains("idle")) clips[(int)Anim.Idle] = c;
-                        else if (n.Contains("walk")) clips[(int)Anim.Walk] = c;
-                        else if (n.Contains("run")) clips[(int)Anim.Run] = c;
-                        else if (n.Contains("bite")) clips[(int)Anim.Bite] = c;
-                        else if (n.Contains("crawl")) clips[(int)Anim.Crawl] = c;
+                        if (n.Contains("idle")) baseClips[(int)Anim.Idle] = c;
+                        else if (n.Contains("walk")) baseClips[(int)Anim.Walk] = c;
+                        else if (n.Contains("run")) baseClips[(int)Anim.Run] = c;
+                        else if (n.Contains("bite")) baseClips[(int)Anim.Bite] = c;
+                        else if (n.Contains("crawl")) baseClips[(int)Anim.Crawl] = c;
                     }
-                    if (prefab == null) Debug.LogWarning("[Hunt] 좀비 모델을 찾지 못해 도형 괴물로 대체합니다: Resources/" + ResPath);
+                    if (basePrefab == null) Debug.LogWarning("[Hunt] 좀비 모델을 찾지 못해 도형 괴물로 대체합니다: Resources/" + ResPath);
                 }
-                return prefab != null && clips[(int)Anim.Walk] != null;
+                return basePrefab != null && baseClips[(int)Anim.Walk] != null;
             }
+        }
+
+        // ---- 괴물 모델 묶음: Resources/Monsters/<이름>/<이름>.dae + <이름>_Idle/Walk/Run/Attack/Death/Hit/Scream.dae ----
+        static readonly System.Collections.Generic.Dictionary<string, (GameObject, AnimationClip[])> sets = new System.Collections.Generic.Dictionary<string, (GameObject, AnimationClip[])>();
+
+        /// <summary>괴물 모델 묶음을 불러온다 (한 번만). 없거나 걷기 동작이 없으면 false → 기본 망자 모델.</summary>
+        public static bool TryLoadSet(string name, out GameObject pf, out AnimationClip[] cs)
+        {
+            if (!sets.TryGetValue(name, out var v))
+            {
+                string root = "Monsters/" + name + "/";
+                var p = Resources.Load<GameObject>(root + name);
+                var cl = new AnimationClip[AnimCount];
+                if (p != null)
+                {
+                    cl[(int)Anim.Idle] = FirstClip(root + name + "_Idle");
+                    cl[(int)Anim.Walk] = FirstClip(root + name + "_Walk");
+                    cl[(int)Anim.Run] = FirstClip(root + name + "_Run");
+                    cl[(int)Anim.Bite] = FirstClip(root + name + "_Attack");
+                    cl[(int)Anim.Hit] = FirstClip(root + name + "_Hit");
+                    cl[(int)Anim.Scream] = FirstClip(root + name + "_Scream");
+                    cl[(int)Anim.Death] = FirstClip(root + name + "_Death");
+                    cl[(int)Anim.Crawl] = cl[(int)Anim.Walk];
+                }
+                if (p == null || cl[(int)Anim.Walk] == null) { p = null; Debug.LogWarning("[Hunt] 괴물 모델이 없어 망자로 대체: " + name); }
+                v = (p, cl);
+                sets[name] = v;
+            }
+            pf = v.Item1; cs = v.Item2;
+            return pf != null;
         }
 
         // ---- 뼈 ----
@@ -104,17 +135,21 @@ namespace Hunt.Monsters
         bool dead;
 
         /// <summary>괴물 루트 아래에 모델을 만들고 키·방향·발 높이를 맞춘다.</summary>
-        public static ZombieRig Create(Transform monsterRoot, float targetHeight, Color tint)
+        public static ZombieRig Create(Transform monsterRoot, float targetHeight, Color tint, string set = null)
         {
             if (!Available) return null;
             var pivot = new GameObject("Visual").transform;
             pivot.SetParent(monsterRoot, false);
-            var model = Instantiate(prefab, pivot);
+            GameObject pf = basePrefab;
+            AnimationClip[] cs = baseClips;
+            if (!string.IsNullOrEmpty(set) && TryLoadSet(set, out var sp, out var sc)) { pf = sp; cs = sc; }
+            var model = Instantiate(pf, pivot);
             model.name = "ZombieModel";
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
 
             var rig = monsterRoot.gameObject.AddComponent<ZombieRig>();
+            rig.clips = cs;
             rig.Pivot = pivot;
             rig.Model = model.transform;
             rig.tint = tint;

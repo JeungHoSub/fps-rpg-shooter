@@ -1371,7 +1371,7 @@ namespace Hunt.UI
         float bossIntro = -100f;
 
         /// <summary>매 밤 나오는 약한 보스와 다섯째 밤의 최종 보스(대감)를 이름으로 구분.</summary>
-        public static string BossName(bool finalBoss) => finalBoss ? "역병 대감" : "대감의 그림자";
+        public static string BossName(bool finalBoss) => Hunt.Data.StageMonsters.BossName(finalBoss);
 
         void DrawBossIntro(string name, bool finalBoss)
         {

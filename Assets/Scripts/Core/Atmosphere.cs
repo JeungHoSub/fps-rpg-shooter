@@ -84,7 +84,10 @@ namespace Hunt.Core
             if (night > 1) UI.HUD.Notify("날씨 — " + WeatherName(w), new Color(0.7f, 0.8f, 0.95f));
         }
 
-        static readonly Color FogColor = new Color(0.035f, 0.042f, 0.05f);
+        static readonly Color VillageFog = new Color(0.035f, 0.042f, 0.05f);
+        static readonly Color MountainFog = new Color(0.045f, 0.052f, 0.046f);   // 괴이의 산: 이끼 낀 잿빛 안개
+        static Color FogColor => Hunt.Data.StageMonsters.Stage == 1 ? MountainFog : VillageFog;
+        static float StageFog => Hunt.Data.StageMonsters.Stage == 1 ? 1.4f : 1f;
         const float BaseFog = 0.032f;
 
         Light moon;
@@ -312,7 +315,7 @@ namespace Hunt.Core
             var wmF = gm != null ? gm.Waves : null;
             bool bossAlive = wmF != null && wmF.Boss != null && !wmF.Boss.IsDead;
             bossFog = Mathf.MoveTowards(bossFog, bossAlive ? 1f : 0f, dt * 0.25f);
-            RenderSettings.fogDensity = BaseFog * fogNow * (1f + 0.25f * bossFog) * Mathf.Lerp(1f, 0.55f, Dawn);
+            RenderSettings.fogDensity = BaseFog * StageFog * fogNow * (1f + 0.25f * bossFog) * Mathf.Lerp(1f, 0.55f, Dawn);
 
             // 멀리서 들려오는 소리: 어딘가의 그르렁, 개 짖는 듯한 울음, 징 — 위치가 들리는 3D (긴장감)
             // 가끔 돌풍 (빗줄기가 셀수록 자주)

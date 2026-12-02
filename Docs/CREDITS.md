@@ -76,3 +76,7 @@ metal_trash_can · rusted_spade_01 · machete(근접 무기) · stick_grenade(�
 ## 발소리 (CC0)
 - Different steps on wood, stone, leaves, gravel and mud ([kdd]) · https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
   → `Assets/Resources/Sounds/Steps/` (mud_1~3·stone_1~2·wood_1~3, 모노·음량 맞춤)
+
+## 괴이의 산 괴물 — Mixamo (Adobe, 무료 · 게임 내 사용 가능)
+`Assets/Resources/Monsters/<이름>/` — Mutant · Warrok W Kurniawan · Parasite L Starkie · Skeletonzombie T Avelange · Nightshade J Friedrich · Demon T Wiezzorek
+(텍스처 1K JPG로 축소) · 동작: Zombie Idle · Walking · Run · Attack · Death · Reaction Hit · Scream

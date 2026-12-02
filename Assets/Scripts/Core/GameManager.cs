@@ -175,6 +175,7 @@ namespace Hunt.Core
 
         public void StartGame()
         {
+            Hunt.Data.StageMonsters.Stage = Hunt.UI.StartScreen.SelectedStage;
             if (ActiveCamera != null) Destroy(ActiveCamera.gameObject);
             ClearDisplayMonsters();
             SFX.Play(SFX.Gong, 0.9f, 0f);

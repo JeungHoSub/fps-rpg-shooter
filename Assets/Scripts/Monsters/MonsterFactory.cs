@@ -20,6 +20,7 @@ namespace Hunt.Monsters
 
         public static Monster Create(MonsterData d, Vector3 position, EvolutionProfile evo, float hpScale, PlayerCharacter target, Transform parent)
         {
+            d = StageMonsters.Dress(d); // 괴이의 산: 같은 능력치에 괴물 모습
             // 애니메이션 좀비 모델이 있으면 그것으로, 없으면 아래 도형 괴물로
             if (ZombieRig.Available) return CreateRigged(d, position, evo, hpScale, target, parent);
 
@@ -297,6 +298,42 @@ namespace Hunt.Monsters
             RobePiece(rig.Hips, waist, yaw, 0.2f * u, legLen, boss ? 1.9f : 1.6f, cloth * 0.96f);
         }
 
+        // ================================================================ 괴이의 산 괴물 (자체 모델: 장식 없이 판정체·급소만)
+        static Color BeastTint(MonsterData d, EvolutionProfile evo)
+        {
+            // 원래 색 그대로 (살짝 어둡게), 진화하면 보랏빛
+            Color c = new Color(0.9f, 0.88f, 0.86f);
+            return Color.Lerp(c, new Color(0.55f, 0.4f, 0.65f), Mathf.Min(0.45f, evo.generation * 0.07f));
+        }
+
+        static Monster FinishBeast(Monster m, MonsterData d, ZombieRig rig, Transform R, EvolutionProfile evo, float hpScale)
+        {
+            float u = rig.Unit;
+            Vector3 up = Vector3.up;
+            Transform neck = rig.Neck != null ? rig.Neck : rig.Spine2;
+            var headCenter = rig.HeadTop != null ? Vector3.Lerp(rig.Head.position, rig.HeadTop.position, 0.45f) : rig.Head.position + up * 0.1f * u;
+            Volume(PrimitiveType.Sphere, m, HitZone.Head, rig.Head, headCenter, Quaternion.identity, Vector3.one * 0.32f * u);
+            m.SetHead(rig.Head);
+            Between(m, HitZone.Body, rig.Spine != null ? rig.Spine : rig.Hips, rig.Hips.position - up * 0.08f * u, neck.position, 0.46f * u, 0.34f * u, R);
+            if (rig.LeftArm != null && rig.LeftHand != null) Between(m, HitZone.Body, rig.LeftArm, rig.LeftArm.position, rig.LeftHand.position, 0.15f * u, 0.15f * u, R);
+            if (rig.RightArm != null && rig.RightHand != null) Between(m, HitZone.Body, rig.RightArm, rig.RightArm.position, rig.RightHand.position, 0.15f * u, 0.15f * u, R);
+            float legHp = d.maxHp * hpScale * (d.archetype == MonsterArchetype.Boss ? 0.08f : 0.18f) * evo.legHpMult;
+            if (rig.LeftUpLeg != null && rig.LeftFoot != null) Between(m, HitZone.Leg, rig.LeftUpLeg, rig.LeftUpLeg.position, rig.LeftFoot.position, 0.18f * u, 0.18f * u, R, legHp);
+            if (rig.RightUpLeg != null && rig.RightFoot != null) Between(m, HitZone.Leg, rig.RightUpLeg, rig.RightUpLeg.position, rig.RightFoot.position, 0.18f * u, 0.18f * u, R, legHp);
+
+            if (d.archetype == MonsterArchetype.Boss)
+            {
+                m.SetBossWeakPoints(new List<MonsterPart>
+                {
+                    RigWeakPoint(m, rig, R, WeakPointLocation.Back, 0.2f * u),
+                    RigWeakPoint(m, rig, R, WeakPointLocation.Shoulder, 0.2f * u),
+                    RigWeakPoint(m, rig, R, WeakPointLocation.Front, 0.2f * u),
+                });
+            }
+            else RigWeakPoint(m, rig, R, evo.weakPoint, (d.archetype == MonsterArchetype.Runner ? 0.15f : 0.19f) * u);
+            return m;
+        }
+
         static Monster CreateRigged(MonsterData d, Vector3 position, EvolutionProfile evo, float hpScale, PlayerCharacter target, Transform parent)
         {
             var root = new GameObject($"{d.displayName}");
@@ -309,9 +346,11 @@ namespace Hunt.Monsters
             m.Init(d, hpScale, evo, target);
 
             float height = 1.8f * d.scale * Random.Range(0.95f, 1.05f);
-            var rig = ZombieRig.Create(R, height, RigTint(d, evo));
+            bool beast = !string.IsNullOrEmpty(d.rigSet) && ZombieRig.TryLoadSet(d.rigSet, out _, out _); // 괴이의 산 괴물 (갓·소복·조선 장식 없음)
+            var rig = ZombieRig.Create(R, height, beast ? BeastTint(d, evo) : RigTint(d, evo), beast ? d.rigSet : null);
             m.SetRig(rig);
             string kind = d.id != null && d.id.StartsWith("z_") ? d.id.Substring(2) : "";
+            if (beast) return FinishBeast(m, d, rig, R, evo, hpScale);
             // 유형별 체격: 부은·거구·돌덩이는 옆으로 퍼지고, 날랜·그림자·굶주린은 홀쭉하다
             float girth = kind == "tank" ? 1.15f : kind == "butcher" ? 1.1f : kind == "wall" ? 1.12f
                         : kind == "fast" ? 0.88f : kind == "stalker" ? 0.9f : kind == "gnaw" ? 0.92f : 1f;
